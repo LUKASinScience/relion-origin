@@ -10,6 +10,9 @@ or pixel coordinates (rlnCoordinateX/Y/Z), which then need `pixel_size` and `cen
 (nx/2, ny/2, nz/2) of the tomogram those pixels belong to; one value for all tomograms, so only for equally sized ones).
 """
 
+import os
+import re
+
 import numpy as np
 import pandas as pd
 import starfile
@@ -19,6 +22,14 @@ from .io import load_particles
 _CENTERED = ("rlnCenteredCoordinateXAngst", "rlnCenteredCoordinateYAngst", "rlnCenteredCoordinateZAngst")
 _PIXEL = ("rlnCoordinateX", "rlnCoordinateY", "rlnCoordinateZ")
 _NAME = ("rlnTomoName", "rlnMicrographName")
+
+
+def normalize_name(name):
+    """Tomogram/micrograph key without folder, extension and a trailing pixel-size tag, so `ts_01.tomostar`, `ts_01_11.06Apx`
+    and `ts_01.mrc` are the same tomogram."""
+    base = os.path.basename(str(name))
+    base = re.sub(r"\.(tomostar|mrcs?|st|star)$", "", base)
+    return re.sub(r"_[0-9.]+A(px)?$", "", base)
 
 
 def _name_col(df, what):
@@ -60,7 +71,12 @@ def join_scores(target, source, columns, tolerance=1.0, pixel_size=None, center_
     s_xyz = _angstrom(source, "source", None, None)
     pos = np.full(len(target), -1)
     dist = np.full(len(target), np.inf)
-    t_names, s_names = target[t_name].to_numpy(), source[s_name].to_numpy()
+    t_names = np.array([normalize_name(n) for n in target[t_name]], dtype=object)
+    s_names = np.array([normalize_name(n) for n in source[s_name]], dtype=object)
+    if len(target) and not (set(t_names) & set(s_names)):
+        raise ValueError("no tomogram/micrograph name of the target occurs in the source (after dropping folder, extension and a "
+                         "_<pixel size>Apx tag). Target e.g. %s, source e.g. %s; nothing written."
+                         % (sorted(set(t_names))[:2], sorted(set(s_names))[:2]))
     for name in pd.unique(t_names):
         ti, si = np.flatnonzero(t_names == name), np.flatnonzero(s_names == name)
         if len(si) == 0:
@@ -73,10 +89,11 @@ def join_scores(target, source, columns, tolerance=1.0, pixel_size=None, center_
               "source_rows_claimed_twice": int((claimed > 1).sum()),
               "median_distance": float(np.median(dist[ok])) if ok.any() else None,
               "max_distance": float(dist[ok].max()) if ok.any() else None, "tolerance": tolerance,
-              "unknown_names": sorted(set(t_names) - set(s_names))[:5]}
+              "names_not_in_source": len(set(t_names) - set(s_names))}
     if len(target) == 0 or ok.mean() < min_match:
-        raise ValueError("only %d of %d target particles matched within %g A (need %.0f %%): the coordinate convention probably differs "
-                         "(centred vs. pixel coordinates, pixel size, tomogram centre); nothing written. %s"
+        hint = ("%d tomogram name(s) of the target are missing in the source; " % report["names_not_in_source"]) if report["names_not_in_source"] else ""
+        raise ValueError(hint + "only %d of %d target particles matched within %g A (need %.0f %%): the coordinate convention probably differs "
+                         "(centred vs. pixel coordinates, pixel size (use the optics value, not a rounded one), tomogram centre); nothing written. %s"
                          % (report["matched"], len(target), tolerance, 100 * min_match, report))
     out = target.copy()
     for c in columns:
@@ -100,3 +117,8 @@ def write_joined(target_star, source_star, out_path, columns, **kw):
     blocks[key] = joined
     starfile.write(blocks if isinstance(data, dict) else joined, out_path)
     return report
+
+
+if __name__ == "__main__":
+    from .select_cli import join_main
+    join_main()
