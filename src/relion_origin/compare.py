@@ -20,10 +20,10 @@ except ImportError as _exc:  # pragma: no cover
 
 
 def _job_resolution(project_dir, job):
-    """Resolution (Angstrom, gold-standard masked FSC if a PostProcess job
-    ran, else the job's own current-resolution estimate) via reliontree's
-    job_stats -- same parsing reliontree's own tree view uses, so this
-    number matches what you'd see there."""
+    """Resolution (Angstrom) as reliontree's job_stats reports it for the job -- the number its tree view shows. For a
+    Refine3D job that is its own `rlnCurrentResolution`: an UNMASKED estimate when the job ran with `do_solvent_fsc=No`,
+    masked otherwise. Two jobs are only comparable when measured the same way (a PostProcess value is the masked,
+    corrected one)."""
     tree = reliontree.build_tree(project_dir, selected=job, max_hops=0)
     if job not in tree["stats"]:
         raise ValueError("job %r not found under %s" % (job, project_dir))
