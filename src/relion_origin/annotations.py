@@ -88,8 +88,15 @@ def annotate_project(project_dir, class_col="rlnClassNumber"):
         if star is None:
             continue
         try:
-            notes = annotate_particles(load_particles(star), class_col, tree["options"].get(job, {}).get("sym_name", "C1"),
+            df = load_particles(star)
+            notes = annotate_particles(df, class_col, tree["options"].get(job, {}).get("sym_name", "C1"),
                                        tomography={"sta": True, "spa": False}.get(tree["experiment"]["type"]))
+            try:  # per-micrograph/tomogram findings; absent metrics or source column just mean none
+                from . import select as S
+                sc = S.score_particles(df, class_col)
+                notes += S.mics_findings(S.mics_table(df, sc, S.threshold_for(sc, keep_fraction=0.8)))
+            except ValueError:
+                pass
         except Exception as exc:  # one unreadable job must not stop the rest
             skipped.append((job, str(exc)))
             continue

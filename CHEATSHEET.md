@@ -290,3 +290,12 @@ relion-origin-compare /path/to/relion_project Refine3D/job006 Refine3D/job010
 relion-origin-methods particles.star --project-dir ... --job-before ... --job-after ...
 relion-origin-boxsize --kv 300 --cs 2.7 --pixel-size 11.056 --resolution 20.0 --tomograms-star ...
 ```
+
+## Score-based selection (select / mics / sieve)
+```bash
+relion-origin-sieve  /path/project --job Refine3D/jobNNN --keep-fraction 0.8      # judge the cut first (nothing written)
+relion-origin-select /path/project --job Refine3D/jobNNN --keep-fraction 0.8       # dry run: counts only
+relion-origin-select /path/project --job Refine3D/jobNNN --min-score 0.4 -o /elsewhere/sel.star   # never overwrites
+relion-origin-mics   /path/project --job Refine3D/jobNNN [--json|--csv] [--annotate]   # worst micrographs/tomograms first
+```
+The score is a 0-1 within-class rank average of alignment confidence, significant samples, log-likelihood and CTF max resolution (see select.py); it is added as column `rlnOriginQcScore`. `--annotate` merges a `mics:` finding into `.reliontree/annotations/relion-origin.json` (a later `relion-origin-annotate` run rewrites that file).
