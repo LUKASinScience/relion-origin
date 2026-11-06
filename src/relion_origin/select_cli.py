@@ -119,3 +119,25 @@ def sieve_main(argv=None):
         print("  %d sources lose all particles (of %d); most affected:" % (r["sources_losing_all"], r["sources_total"]))
         for s in r["per_source_top"]:
             print("    %s: %d of %d (%.0f%%)" % (s["name"], s["removed"], s["of"], 100 * s["fraction"]))
+
+
+def join_main(argv=None):
+    """relion-origin-join: attach per-particle columns from another STAR (for example template-matching scores) by position."""
+    import argparse as ap
+    from .join import write_joined
+    p = ap.ArgumentParser(prog="relion-origin-join", description=write_joined.__doc__)
+    p.add_argument("target", help="particles STAR that gets the columns")
+    p.add_argument("source", help="STAR with the columns and centred Angstrom coordinates")
+    p.add_argument("--columns", nargs="+", required=True, help="source columns to attach, e.g. rlnLCCmax")
+    p.add_argument("-o", "--out", required=True)
+    p.add_argument("--tolerance", type=float, default=1.0, help="Angstrom (default 1.0)")
+    p.add_argument("--pixel-size", type=float, help="Angstrom/px of the target pixel coordinates (only if it has no centred Angstrom columns)")
+    p.add_argument("--center-px", type=float, nargs=3, metavar=("CX", "CY", "CZ"), help="tomogram centre in pixels (only for pixel coordinates)")
+    p.add_argument("--min-match", type=float, default=0.95, help="refuse to write below this matched share (default 0.95)")
+    a = p.parse_args(argv)
+    try:
+        report = write_joined(a.target, a.source, a.out, a.columns, tolerance=a.tolerance, pixel_size=a.pixel_size,
+                              center_px=a.center_px, min_match=a.min_match)
+    except (ValueError, FileExistsError, FileNotFoundError) as exc:
+        sys.exit(str(exc))
+    print(json.dumps(report, indent=2))

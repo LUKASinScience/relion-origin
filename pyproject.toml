@@ -29,6 +29,7 @@ relion-origin-annotate = "relion_origin.annotations:main"
 relion-origin-select = "relion_origin.select_cli:select_main"
 relion-origin-mics = "relion_origin.select_cli:mics_main"
 relion-origin-sieve = "relion_origin.select_cli:sieve_main"
+relion-origin-join = "relion_origin.select_cli:join_main"
 
 [build-system]
 requires = ["hatchling"]

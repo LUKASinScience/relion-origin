@@ -210,6 +210,7 @@ log-likelihood and CTF max resolution; a relative ranking, not a probability). T
 
 ```bash
 relion-origin-sieve  /path/to/project --job Refine3D/jobNNN --keep-fraction 0.8   # judge the cut: removed per class / micrograph
+relion-origin-join   target.star scores.star --columns rlnLCCmax -o out.star --pixel-size 10 --center-px CX CY CZ   # attach per-particle columns by 3-D position; refuses below 95 % matched
 relion-origin-mics   /path/to/project --job Refine3D/jobNNN --csv                 # micrographs/tomograms, worst first
 relion-origin-select /path/to/project --job Refine3D/jobNNN --keep-fraction 0.8 -o /elsewhere/selected.star
 ```
