@@ -34,6 +34,8 @@ def main(argv=None):
             result = recommended_box_size_from_ctf(
                 args.kv, args.cs, args.pixel_size, args.resolution, particles_df=df
             )
+    except KeyError as exc:
+        sys.exit("column %s not found; an STA particle file has no per-particle defocus, use --tomograms-star instead" % exc)
     except Exception as exc:
         sys.exit(str(exc))
 

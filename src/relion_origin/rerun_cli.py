@@ -3,6 +3,7 @@ particle subset STAR file. See rerun.py for what this closes."""
 
 import argparse
 import sys
+from pathlib import Path
 
 from .io import load_particles
 from .qc import candidate_misclassified
@@ -42,6 +43,8 @@ def main(argv=None):
         df, class_col=args.class_column, confidence_col=args.confidence_column
     )
     candidate_values = [args.label] if args.label else None
+    if Path(args.output).exists():
+        sys.exit("%s exists; will not overwrite" % args.output)
     try:
         n = write_candidate_subset(candidates, args.output, candidate_values=candidate_values)
     except ValueError as exc:

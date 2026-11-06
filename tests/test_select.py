@@ -150,3 +150,26 @@ def test_mics_reason(tmp_path):
     _, df = _make(tmp_path)
     t = S.mics_table(df, S.score_particles(df), 0.5)
     assert "score >= 0.500" in t.iloc[0]["reason"]
+
+
+def test_select_refuses_output_inside_a_job_folder_and_unknown_class_column(tmp_path):
+    path, _ = _make(tmp_path)
+    proj = tmp_path / "proj"
+    (proj / "Refine3D" / "job006").mkdir(parents=True)
+    (proj / "Refine3D" / "job006" / "run_data.star").write_text(path.read_text())
+    inside = proj / "Refine3D" / "job006" / "x.star"
+    with pytest.raises(SystemExit, match="inside a job folder"):
+        select_main([str(proj), "--job", "Refine3D/job006", "--keep-fraction", "0.8", "-o", str(inside)])
+    assert not inside.exists()
+    with pytest.raises(SystemExit, match="class column"):
+        select_main([str(path), "--keep-fraction", "0.8", "--class-column", "rlnFoo"])
+
+
+def test_rerun_refuses_to_overwrite(tmp_path):
+    from relion_origin.rerun_cli import main as rerun_main
+    path, _ = _make(tmp_path)
+    out = tmp_path / "cand.star"
+    out.write_text("keep me")
+    with pytest.raises(SystemExit, match="will not overwrite"):
+        rerun_main([str(path), str(out)])
+    assert out.read_text() == "keep me"

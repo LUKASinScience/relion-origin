@@ -58,3 +58,16 @@ def test_cli_writes_and_never_overwrites(tmp_path, capsys):
     assert "optics" in got and len(got["particles"]) == 30 and not got["particles"]["rlnLCCmax"].isna().any()
     with pytest.raises(SystemExit):
         join_main(args)                                                # exists
+
+
+def test_tomogram_names_are_normalised_and_a_name_mismatch_is_reported_as_such():
+    from relion_origin.join import normalize_name
+    assert normalize_name("a/ts_01.tomostar") == normalize_name("ts_01_11.06Apx") == normalize_name("ts_01.mrc") == "ts_01"
+    t, s = _tables()
+    t["rlnTomoName"] = t["rlnTomoName"] + ".tomostar"
+    s["rlnTomoName"] = s["rlnTomoName"] + "_11.06Apx"
+    out, rep = join_scores(t, s, ["rlnLCCmax"], pixel_size=10.0, center_px=(25, 30, 15))
+    assert rep["matched"] == 30
+    s["rlnTomoName"] = "other"
+    with pytest.raises(ValueError, match="no tomogram/micrograph name"):
+        join_scores(t, s, ["rlnLCCmax"], pixel_size=10.0, center_px=(25, 30, 15))

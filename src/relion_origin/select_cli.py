@@ -38,9 +38,25 @@ def _thr_args(p):
     g.add_argument("--min-score", type=float)
 
 
+def _outside_jobs(project, out):
+    """Exit when `out` would land inside a job folder of the project (a result file there looks like job output)."""
+    project = Path(project)
+    if not project.is_dir():
+        return
+    rel = Path(out).resolve().parent
+    try:
+        parts = rel.relative_to(project.resolve()).parts
+    except ValueError:
+        return
+    if len(parts) >= 2 and parts[1].startswith("job"):
+        sys.exit("refusing to write inside a job folder (%s/%s); choose a path outside the job directories" % (parts[0], parts[1]))
+
+
 def _load(args):
     star = _star(args)
     df = load_particles(star)
+    if args.class_column != "rlnClassNumber" and args.class_column not in df.columns:
+        sys.exit("class column %r not found in %s" % (args.class_column, star))
     try:
         return star, df, S.score_particles(df, args.class_column)
     except ValueError as exc:
@@ -52,6 +68,8 @@ def select_main(argv=None):
         _thr_args(p)
         p.add_argument("-o", "--output", help="write here (must not exist, must be outside the project's job dirs); default: dry run")
     a = _args("relion-origin-select", "Write a Select-style particles STAR with the best-scoring particles (dry run unless -o).", argv, extra)
+    if a.output:
+        _outside_jobs(a.project, a.output)
     star, df, score = _load(a)
     try:
         thr = S.threshold_for(score, a.keep_fraction, a.min_score)
@@ -99,7 +117,10 @@ def mics_main(argv=None):
         path = Path(a.project) / ".reliontree" / "annotations" / (TOOL + ".json")
         cur = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         keep = [x for x in cur.get(a.job, []) if not x.get("label", "").startswith("mics:")]
-        cur[a.job] = keep + S.mics_findings(t)
+        found = S.mics_findings(t)
+        if not found:
+            print("no micrograph/tomogram stands out at this threshold; no finding written for %s" % a.job, file=sys.stderr)
+        cur[a.job] = keep + found
         cur = {k: v for k, v in cur.items() if v}
         print("annotations -> %s" % write_annotations(a.project, TOOL, cur), file=sys.stderr)
 
@@ -141,3 +162,7 @@ def join_main(argv=None):
     except (ValueError, FileExistsError, FileNotFoundError) as exc:
         sys.exit(str(exc))
     print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    select_main()
