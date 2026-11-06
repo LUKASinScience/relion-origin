@@ -59,17 +59,16 @@ def ctf_consistency_sentence(flagged_summary, flag_col="_ctf_inconsistent"):
 def resolution_comparison_sentence(comparison, job_before, job_after):
     """One sentence on a before/after resolution comparison (compare.
     compare_resolution output), or None if either side is missing a
-    resolution. Assumes -- doesn't verify -- that `job_after` is actually
-    a rerun on a QC-flagged subset; that framing is the caller's claim,
-    this only formats the numbers."""
+    resolution. It only formats the two numbers: it does not claim that `job_after` was a rerun on a
+    QC-flagged subset (nothing here can verify that), and it says the values may not be comparable."""
     before, after = comparison.get("before"), comparison.get("after")
     if before is None or after is None:
         return None
     direction = "improved" if comparison["delta_angstrom"] > 0 else "did not improve"
     return (
-        "A targeted refinement on the flagged candidate subset (%s, following %s) "
-        "%s resolution from %.1f Å to %.1f Å."
-        % (job_after, job_before, direction, before, after)
+        "The reported resolution %s from %.1f Å (%s) to %.1f Å (%s); the values are RELION's own estimates "
+        "and were not necessarily measured the same way (masked or unmasked FSC)."
+        % (direction, before, job_before, after, job_after)
     )
 
 
