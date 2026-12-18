@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use relion-origin in your work, please cite it as below."
+type: software
+title: relion-origin
+abstract: >-
+  Per-particle provenance, lineage and QC analysis for RELION projects
+  (companion to reliontree).
+authors:
+  - family-names: Bauer
+    given-names: Lukas W.
+license: AGPL-3.0-or-later
+repository-code: "https://github.com/LUKASinScience/relion-origin"
+version: "0.3.0"
