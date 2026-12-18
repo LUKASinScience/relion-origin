@@ -1,14 +1,18 @@
 # relion-origin
 
+[![tests](https://github.com/LUKASinScience/relion-origin/actions/workflows/tests.yml/badge.svg)](https://github.com/LUKASinScience/relion-origin/actions/workflows/tests.yml)
+
 **Status: early working version. Install from GitHub; it is not on PyPI.**
 All automated tests pass, and every command + the GUI has been verified end to end — but only
 against a handful of real projects so far. See "Testing" below for how to try it
 against your own project, STA or SPA — that's the actual next step before
 trusting the numbers generally.
 
-**Quick start** (needs [reliontree](https://github.com/LUKASinScience/reliontree) >= 0.3.0, see Install):
+**Quick start** (needs [reliontree](https://github.com/LUKASinScience/reliontree) >= 0.3.0, which is not on PyPI, so install it first; details under Install):
 
 ```bash
+pip install "git+https://github.com/LUKASinScience/reliontree@v0.3.0"
+pip install "git+https://github.com/LUKASinScience/relion-origin"
 relion-origin /path/to/relion_project --job Refine3D/job006   # QC GUI: which particles earned their place?
 relion-origin-annotate /path/to/relion_project                # write findings that reliontree shows on its job cards
 ```
