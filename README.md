@@ -262,7 +262,7 @@ full `PYTHONPATH` form).
 
 ## Testing
 
-Automated tests: `pip install pytest && python -m pytest tests` (64 passed, 5 skipped on the author's machine,
+Automated tests: `pip install pytest && python -m pytest tests` (81 passed, 5 skipped on the author's machine,
 2026-10-16; skips depend on optional data).
 
 To try it on your own project before trusting the numbers (STA or SPA):
