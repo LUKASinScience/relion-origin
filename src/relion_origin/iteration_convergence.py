@@ -25,7 +25,7 @@ def _iteration_data_stars(job_dir):
     """{iteration_number: path} for every run_itNNN_data.star in a job dir."""
     job_dir = Path(job_dir)
     result = {}
-    for p in job_dir.glob("run_it*_data.star"):
+    for p in job_dir.glob("run*_it*_data.star"):
         m = re.search(r"_it(\d+)_data", p.name)
         if m:
             result[int(m.group(1))] = p

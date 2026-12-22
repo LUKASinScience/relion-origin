@@ -46,7 +46,7 @@ def _latest_data_star(job_dir):
     final = job_dir / "run_data.star"
     if final.is_file():
         return final
-    candidates = sorted(job_dir.glob("run_it*_data.star"))
+    candidates = sorted(job_dir.glob("run*_it*_data.star"))  # also run_ct25_it040 (continued)
     if not candidates:
         return None
     return max(candidates, key=lambda p: int(re.search(r"_it(\d+)_", p.name).group(1)))

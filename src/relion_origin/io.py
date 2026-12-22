@@ -34,6 +34,19 @@ def load_particles(path):
     return data.copy()
 
 
+def write_particles(source_star, df, out_path):
+    """Write `df` as the particle table, keeping every other block of `source_star`
+    (data_optics, data_general) -- RELION 3.1+ cannot read a particle table without optics."""
+    data = starfile.read(source_star)
+    if isinstance(data, dict):
+        key = "particles" if "particles" in data else max(data, key=lambda k: len(data[k]))
+        data = dict(data)
+        data[key] = df
+    else:
+        data = df
+    starfile.write(data, out_path, overwrite=True)
+
+
 def resolve_column(df, canonical_name):
     """Return the actual column name in `df` for a canonical alias, or None."""
     for candidate in COLUMN_ALIASES.get(canonical_name, (canonical_name,)):

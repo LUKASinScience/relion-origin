@@ -98,8 +98,8 @@ def mics_main(argv=None):
                        help="merge findings into <project>/.reliontree/annotations/relion-origin.json (needs a project dir and --job)")
     a = _args("relion-origin-mics", "Rank micrographs/tomograms by particle count, good count and mean score (worst first).", argv, extra)
     star, df, score = _load(a)
-    thr = S.threshold_for(score, None if a.min_score is not None else a.keep_fraction, a.min_score)
     try:
+        thr = S.threshold_for(score, None if a.min_score is not None else a.keep_fraction, a.min_score)
         t = S.mics_table(df, score, thr)
     except ValueError as exc:
         sys.exit(str(exc))
