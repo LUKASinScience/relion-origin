@@ -57,6 +57,9 @@ def edge_distance_sta(particles_df, dims_df, tilt_series_pixel_size_col="rlnTomo
         size_angst = aligned[size_col].to_numpy(dtype=float) * tilt_px
         distance_to_near_edge = coord_angst
         distance_to_far_edge = size_angst - coord_angst
+        if coord_col.startswith("rlnCentered"):  # already Angstrom, origin at the tomogram centre
+            coord_angst = particles_df[coord_col].to_numpy(dtype=float)
+            distance_to_near_edge = distance_to_far_edge = size_angst / 2 - np.abs(coord_angst)
         result["_edgeDistance%s_angst" % axis] = np.minimum(distance_to_near_edge, distance_to_far_edge)
 
     edge_cols = ["_edgeDistanceX_angst", "_edgeDistanceY_angst", "_edgeDistanceZ_angst"]

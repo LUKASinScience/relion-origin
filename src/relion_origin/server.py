@@ -31,8 +31,10 @@ import starfile
 
 from .ctf import attach_tomogram_ctf, flag_dose_gaps, flag_inconsistent_tomograms, tomogram_defocus_summary
 from .diagnose import diagnose_class_from_flags
+from .io import write_particles
 from .orientation import flag_clustered_orientation
 from .qc import flag_class_outliers
+from .rerun import _drop_internal_columns
 from .spatial import edge_distance_sta, flag_near_edge
 from .theme import THEME_CSS, badge, metric as metric_tile
 
@@ -451,6 +453,18 @@ def _job_picker_html(jobs, current_job):
     return '<form method="get" id="jobPicker"><select name="job" onchange="this.form.submit()">%s</select></form>' % options
 
 
+def _export_bytes(cleaned, source_star=None):
+    """The "cleaned STAR" download: no internal columns, optics and other blocks of the source kept."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp) / "cleaned_particles.star"
+        cleaned = _drop_internal_columns(cleaned)
+        if source_star is None:
+            starfile.write(cleaned, tmp_path, overwrite=True)
+        else:
+            write_particles(source_star, cleaned, tmp_path)
+        return tmp_path.read_bytes()
+
+
 def serve(
     df,
     class_col="rlnClassNumber",
@@ -461,6 +475,7 @@ def serve(
     tomogram_dims=None,
     jobs=None,
     current_job=None,
+    source_star=None,
 ):
     """Start the QC GUI. Blocks until Ctrl-C. Same binding as reliontree
     (127.0.0.1 only) -- see module docstring for HPC/workstation/local
@@ -487,6 +502,8 @@ def serve(
     def _get_job_cache(job_id):
         if job_id not in job_state["cache"]:
             job_df = load_particles(jobs[job_id])
+            if class_col not in job_df.columns:
+                raise ValueError("%s has no %s column -- pick another job" % (job_id, class_col))
             job_state["cache"][job_id] = _build_page_cache(
                 job_df,
                 class_col,
@@ -501,8 +518,9 @@ def serve(
             if jobs:
                 requested_job = query.get("job", [None])[0]
                 job_id = requested_job if requested_job in jobs else job_state["current"]
-                job_state["current"] = job_id
-                return _get_job_cache(job_id), job_id, _job_picker_html(jobs, job_id)
+                job_cache = _get_job_cache(job_id)
+                job_state["current"] = job_id  # only after it loaded, else a broken job sticks
+                return job_cache, job_id, _job_picker_html(jobs, job_id)
             return cache, title, ""
 
         def do_GET(self):
@@ -513,10 +531,7 @@ def serve(
 
                 if parsed.path == "/export":
                     cleaned = active_cache["df"].loc[~active_cache["combined_flag"]]
-                    with tempfile.TemporaryDirectory() as tmp:
-                        tmp_path = Path(tmp) / "cleaned_particles.star"
-                        starfile.write(cleaned, tmp_path, overwrite=True)
-                        body = tmp_path.read_bytes()
+                    body = _export_bytes(cleaned, jobs[page_title] if jobs else source_star)
                     self.send_response(200)
                     self.send_header("Content-Type", "text/plain; charset=utf-8")
                     self.send_header("Content-Disposition", 'attachment; filename="cleaned_particles.star"')

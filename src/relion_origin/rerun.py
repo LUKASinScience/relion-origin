@@ -13,6 +13,8 @@ file" at the file this writes.
 
 import starfile
 
+from .io import write_particles
+
 # Bookkeeping columns relion-origin adds during analysis (match.py, qc.py)
 # -- never RELION's own vocabulary, must not leak into a file RELION will
 # read, since a leading-underscore column isn't a valid rlnXxx field and
@@ -25,7 +27,7 @@ def _drop_internal_columns(df):
     return df[keep]
 
 
-def write_candidate_subset(df, output_path, candidate_col="_qc_candidate", candidate_values=None):
+def write_candidate_subset(df, output_path, candidate_col="_qc_candidate", candidate_values=None, source_star=None):
     """Write the particles flagged by `candidate_col` (default: every
     non-empty `_qc_candidate` label from `qc.candidate_misclassified`) to
     `output_path` as a RELION-compatible particles STAR file.
@@ -33,6 +35,9 @@ def write_candidate_subset(df, output_path, candidate_col="_qc_candidate", candi
     `candidate_values`: restrict to specific label(s), e.g.
     `["in_bad_class_high_confidence"]` to check only the "smuggled bad
     particle" candidates. Defaults to every flagged (non-empty) row.
+
+    `source_star`: the file `df` was loaded from; its optics and other blocks are
+    copied into the output (needed for RELION to read it).
 
     Returns the number of particles written. Raises ValueError if that's
     zero -- an empty STAR file isn't a useful rerun input and usually
@@ -55,5 +60,9 @@ def write_candidate_subset(df, output_path, candidate_col="_qc_candidate", candi
             % (candidate_values or "<any non-empty label>", candidate_col)
         )
 
-    starfile.write(_drop_internal_columns(selected), output_path, overwrite=True)
+    subset = _drop_internal_columns(selected)
+    if source_star is None:
+        starfile.write(subset, output_path, overwrite=True)
+    else:
+        write_particles(source_star, subset, output_path)
     return len(selected)

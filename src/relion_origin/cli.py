@@ -11,6 +11,18 @@ from .io import load_particles, load_tomograms_star
 from .server import DEFAULT_PORT, serve
 
 
+def _last_job_with_column(jobs, column):
+    """Latest job whose particles have `column` (an Extract/Select job at the end of
+    the pipeline has no classes); the last job if none has it."""
+    for job in reversed(list(jobs)):
+        try:
+            if column in load_particles(jobs[job]).columns:
+                return job
+        except Exception:
+            continue
+    return list(jobs)[-1]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="relion-origin", description=__doc__)
     parser.add_argument(
@@ -51,7 +63,7 @@ def main(argv=None):
         if args.job and args.job not in jobs:
             sys.exit("job %r not found. Available: %s" % (args.job, sorted(jobs)))
         project_dir = target
-        initial_job = args.job or list(jobs)[-1]
+        initial_job = args.job or _last_job_with_column(jobs, args.class_column)
         star_file = jobs[initial_job]
     else:
         star_file = target
@@ -81,6 +93,7 @@ def main(argv=None):
         tomogram_dims=tomogram_dims,
         jobs=jobs,
         current_job=initial_job,
+        source_star=star_file,
     )
 
 

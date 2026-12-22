@@ -39,6 +39,9 @@ def main(argv=None):
             % (args.confidence_column, args.star_file, list(df.columns))
         )
 
+    if args.class_column not in df.columns:
+        sys.exit("column %r not found in %s" % (args.class_column, args.star_file))
+
     candidates = candidate_misclassified(
         df, class_col=args.class_column, confidence_col=args.confidence_column
     )
@@ -46,7 +49,8 @@ def main(argv=None):
     if Path(args.output).exists():
         sys.exit("%s exists; will not overwrite" % args.output)
     try:
-        n = write_candidate_subset(candidates, args.output, candidate_values=candidate_values)
+        n = write_candidate_subset(candidates, args.output, candidate_values=candidate_values,
+                                   source_star=args.star_file)
     except ValueError as exc:
         sys.exit(str(exc))
 

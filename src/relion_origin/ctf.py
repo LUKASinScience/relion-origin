@@ -20,6 +20,8 @@ inherits regardless of its exact 3D position.
 import numpy as np
 import pandas as pd
 
+from .io import resolve_column
+
 
 def tomogram_defocus_summary(ctf_by_tomogram):
     """Mean/std/min/max of DefocusU/V per tomogram, across its tilt images.
@@ -140,7 +142,7 @@ def flag_dose_gaps(ctf_by_tomogram, dose_col="rlnMicrographPreExposure", max_mul
     return flags
 
 
-def attach_tomogram_ctf(particles_df, ctf_by_tomogram, name_col="rlnMicrographName"):
+def attach_tomogram_ctf(particles_df, ctf_by_tomogram, name_col=None):
     """Attach each particle's tomogram-level defocus mean/spread as new
     columns, joined by tomogram name (not a per-particle geometric CTF --
     see module docstring for why).
@@ -150,6 +152,7 @@ def attach_tomogram_ctf(particles_df, ctf_by_tomogram, name_col="rlnMicrographNa
     `ctf_by_tomogram` get NaN, not a crash -- a partially-covered project
     (e.g. a tomogram dropped after CTF estimation) is common.
     """
+    name_col = name_col or resolve_column(particles_df, "source_name")
     summary = tomogram_defocus_summary(ctf_by_tomogram)
     result = particles_df.copy()
     joined = summary.reindex(result[name_col].astype(str))

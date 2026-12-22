@@ -29,7 +29,7 @@ def main(argv=None):
         sys.exit("could not read %s: %s" % (args.particles_star, exc))
 
     candidates = None
-    if args.confidence_column in df.columns:
+    if args.confidence_column in df.columns and args.class_column in df.columns:
         candidates = candidate_misclassified(df, class_col=args.class_column, confidence_col=args.confidence_column)
 
     ctf_summary = None
