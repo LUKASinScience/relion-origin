@@ -1,6 +1,6 @@
 [project]
 name = "relion-origin"
-version = "0.3.0"
+version = "0.4.0"
 description = "Per-particle provenance, lineage and QC analysis for RELION projects (companion to reliontree, needs starfile)"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -12,7 +12,7 @@ dependencies = [
     "starfile",
     "numpy",
     "pandas",
-    "reliontree>=0.3.0",
+    "reliontree>=0.4.0",
 ]
 
 [project.urls]
