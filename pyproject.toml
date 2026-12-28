@@ -12,7 +12,7 @@ dependencies = [
     "starfile",
     "numpy",
     "pandas",
-    "reliontree>=0.4.0",
+    "reliontree>=0.3.0",
 ]
 
 [project.urls]
